@@ -154,6 +154,8 @@ Al iniciar sesión o registrarse se muestra una alerta de SweetAlert2 y, al conf
 | `/registro` | Pública | `Register` | Formulario de registro |
 | `*` | Cualquiera | `Error` | Página 404 |
 
+> En GitHub Pages estas rutas se resuelven con hash: `#/login`, `#/transpilador`, etc. En desarrollo local funciona igual porque el enrutador es el mismo.
+
 ---
 
 ## El transpilador
@@ -249,6 +251,29 @@ También puedes verificar el estilo y la compilación:
 npm run lint
 npm run build
 ```
+
+---
+
+## Despliegue en GitHub Pages
+
+El proyecto se publica en:
+
+```text
+https://kfcdoc.github.io/Proyecto-final/
+```
+
+La compilación de producción usa `publicPath = "/Proyecto-final/"` en `webpack.config.js`, de modo que el HTML, el bundle y los archivos estáticos se cargan desde la subcarpeta del repositorio.
+
+El enrutador usa **HashRouter**, por lo que las rutas viajan en el hash y no necesitan un `404.html` ni reglas de reescritura en el servidor:
+
+- `https://kfcdoc.github.io/Proyecto-final/#/login`
+- `https://kfcdoc.github.io/Proyecto-final/#/transpilador`
+
+El workflow `.github/workflows/deploy.yml` se ejecuta al hacer push a `main` o manualmente desde **Actions**. Realiza `npm ci`, `npm run build`, publica `dist/` como artefacto de Pages y despliega con `actions/deploy-pages`.
+
+El build **no depende de `.env`**: `webpack.config.js` usa `https://rickandmortyapi.com/api/character` como respaldo cuando `VITE_API_URL` no está definida. No se sube ningún secreto ni archivo `.env`.
+
+Si el repositorio cambia de nombre, actualiza `PUBLIC_PATH` en `webpack.config.js` para que coincida con la nueva subcarpeta.
 
 ---
 

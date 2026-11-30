@@ -14,6 +14,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const API_URL =
     process.env.VITE_API_URL || "https://rickandmortyapi.com/api/character";
 
+// GitHub Pages sirve el sitio desde /<repositorio>/, no desde la raíz.
+const PUBLIC_PATH = "/Proyecto-final/";
+
 export default (env, argv) => {
     const isProduction = argv.mode === "production";
 
@@ -23,7 +26,7 @@ export default (env, argv) => {
         output: {
             path: path.resolve(__dirname, "dist"),
             filename: "assets/[name].[contenthash:8].js",
-            publicPath: "/",
+            publicPath: isProduction ? PUBLIC_PATH : "/",
             clean: true,
         },
         resolve: {
