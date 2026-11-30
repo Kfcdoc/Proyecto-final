@@ -30,7 +30,7 @@ const Login = () => {
             icon: "success",
             confirmButtonText: "Aceptar"
         }).then(() => {
-            navegacion("/", { replace: true });
+            navegacion("/transpilador", { replace: true });
         });
     };
 

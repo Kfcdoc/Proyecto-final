@@ -1,6 +1,6 @@
-# Proyecto 2 — Aplicación Web Front-End con React y Vite
+# Proyecto 2 — Login + Transpilador JavaScript → Python
 
-Aplicación web de una sola página (SPA) construida con **React 19** y **Vite**, que implementa manejo de sesión con **Context API + `useReducer`**, protección de rutas públicas y privadas con **React Router**, validación de formularios con **React Hook Form**, alertas con **SweetAlert2**, estilos con **Bootstrap 5** y consumo de la **API de Rick and Morty** mediante parámetros dinámicos en la URL.
+Aplicación web de una sola página (SPA) construida con **React 19**, empaquetada con **Webpack 5** y compilada con **Babel 8**. Conserva el sistema de sesión original (Context API + `useReducer` + `localStorage`, rutas públicas/privadas, React Hook Form y SweetAlert2) y añade una vista privada `/transpilador` que convierte código **JavaScript a Python** sin ejecutarlo, mediante un analizador propio por etapas (lexer → parser → generador).
 
 ---
 
@@ -8,157 +8,298 @@ Aplicación web de una sola página (SPA) construida con **React 19** y **Vite**
 
 | Tecnología | Uso en el proyecto |
 | --- | --- |
-| **React 19** | Construcción de componentes e interfaz de usuario |
-| **Vite 8** | Servidor de desarrollo y empaquetador de producción |
-| **React Router DOM 7** | Navegación SPA, parámetros dinámicos (`useParams`) y protección de rutas |
-| **React Hook Form 7** | Manejo y validación de formularios sin eventos manuales (`register`, `handleSubmit`, `errors`) |
-| **SweetAlert2** | Alertas modales de confirmación y bienvenida |
+| **React 19** | Componentes e interfaz de usuario |
+| **Webpack 5** | Servidor de desarrollo y empaquetado de producción |
+| **Babel 8** | Transpilación de JSX y JavaScript moderno |
+| **Jest 30** | Pruebas unitarias del transpilador (entorno Node) |
+| **React Router DOM 7** | Navegación SPA, parámetros dinámicos y rutas protegidas |
+| **React Hook Form 7** | Validación de los formularios de login y registro |
+| **SweetAlert2** | Alertas del login, registro y cierre de sesión |
 | **Bootstrap 5** | Diseño responsivo y componentes visuales |
-| **ESLint** | Análisis estático y verificación de buenas prácticas |
+| **ESLint 10** | Análisis estático |
+
+---
+
+## Requisitos
+
+- Node.js 20 o superior (probado con Node 24).
+- npm 10 o superior.
+
+---
+
+## Instalación
+
+```bash
+git clone https://github.com/Kfcdoc/Login.git
+cd Login
+npm install
+```
+
+### Variables de entorno
+
+Copia el archivo de ejemplo y ajusta la URL si lo necesitas:
+
+```bash
+cp .env.example .env
+```
+
+```env
+VITE_API_URL=https://rickandmortyapi.com/api/character
+```
+
+Webpack lee el archivo `.env` al arrancar y reemplaza `process.env.VITE_API_URL` en el código mediante `DefinePlugin`. Si el archivo no existe, se usa la URL pública de Rick and Morty como respaldo, por lo que la aplicación funciona sin configuración adicional.
+
+### Comandos disponibles
+
+| Comando | Descripción |
+| --- | --- |
+| `npm start` | Servidor de desarrollo en `http://localhost:3000` (o el puerto indicado en `PORT`) |
+| `npm run build` | Compilación optimizada para producción en `dist/` |
+| `npm test` | Ejecuta la suite de Jest del transpilador |
+| `npm run lint` | Ejecuta ESLint sobre todo el proyecto |
+
+Si el puerto 3000 está ocupado, puedes iniciar en otro puerto:
+
+```bash
+PORT=3100 npm start
+```
 
 ---
 
 ## Estructura del proyecto
 
 ```text
-Proyecto-2/
-├── .env                                # Variable de entorno con la URL base de la API
-├── index.html                          # Documento HTML base (#root)
-├── package.json                        # Dependencias y scripts de npm
-├── vite.config.js                      # Configuración de Vite
+Login/
+├── .env.example                     # Ejemplo de variable de entorno
+├── index.html                       # Documento base; Webpack inyecta el bundle
+├── package.json                     # Dependencias y scripts
+├── webpack.config.js                # Configuración de Webpack y dev server
+├── babel.config.cjs                 # Presets de Babel (env + React)
+├── jest.config.cjs                  # Configuración de Jest (entorno Node)
+├── eslint.config.js                 # Reglas de ESLint
+├── public/                          # Archivos estáticos copiados a dist/
+├── tests/                           # Pruebas Jest por categoría
+│   ├── prints.test.js
+│   ├── variables.test.js
+│   ├── functions.test.js
+│   ├── control-flow.test.js
+│   ├── loops.test.js
+│   ├── data-structures.test.js
+│   ├── strings.test.js
+│   ├── operators.test.js
+│   ├── errors.test.js
+│   ├── validator.test.js
+│   └── integration.test.js
 └── src/
-    ├── main.jsx                        # Punto de entrada: monta <Provider> y <App />
-    ├── App.jsx                         # Re-exporta el enrutador principal (src/assets/App.jsx)
-    ├── index.css                       # Estilos globales
+    ├── main.jsx                     # Punto de entrada: <Provider> + <App />
+    ├── index.css                    # Estilos globales
+    ├── assets/
+    │   ├── App.jsx                  # Definición de rutas
+    │   ├── routes/
+    │   │   ├── RutasPrivadas.jsx    # Solo usuarios autenticados
+    │   │   └── RutasPublicas.jsx    # Solo usuarios sin sesión
+    │   └── pages/
+    │       ├── Login.jsx            # Inicio de sesión
+    │       ├── Register.jsx         # Registro de usuario
+    │       ├── Home.jsx             # Inicio y personaje de la API
+    │       ├── Usuarios.jsx         # Vista con parámetro :nombre
+    │       ├── Transpilador.jsx     # Vista principal del transpilador
+    │       └── Error.jsx            # Página 404
+    ├── components/
+    │   ├── Alertas.jsx              # Pila de alertas propias
+    │   ├── BotonAccion.jsx          # Botón reutilizable con variantes
+    │   └── useAlertas.js            # Hook de alertas con auto-cierre
     ├── context/
-    │   ├── type.js                     # Constantes de acciones (login, logout)
-    │   ├── Contexto.jsx                # Creación del Contexto de React
-    │   ├── MiReducer.jsx               # Reducer que actualiza el estado de sesión
-    │   └── Provider.jsx                # Proveedor global: expone estado, login() y cerrar_sesion()
-    └── assets/
-        ├── App.jsx                     # Definición de rutas públicas y privadas
-        ├── routes/
-        │   ├── RutasPrivadas.jsx       # Permite acceso solo si hay usuario autenticado
-        │   └── RutasPublicas.jsx       # Permite acceso solo si NO hay usuario autenticado
-        └── pages/
-            ├── Login.jsx               # Inicio de sesión con validación y alerta
-            ├── Register.jsx            # Registro de cuenta nueva
-            ├── Home.jsx                # Pantalla principal, saludo al usuario y personaje por ID
-            ├── Usuarios.jsx            # Vista de usuario usando parámetro :nombre
-            └── Error.jsx               # Página 404 para rutas no existentes
+    │   ├── type.js                  # Constantes de acciones
+    │   ├── Contexto.jsx             # Contexto de React
+    │   ├── MiReducer.jsx            # Reducer de sesión
+    │   └── Provider.jsx             # Estado global, login() y cerrar_sesion()
+    ├── styles/
+    │   └── transpilador.css         # Estilos de la vista del transpilador
+    ├── transpiler/
+    │   ├── errors.js                # TranspileError con línea y columna
+    │   ├── lexer.js                 # Tokenizador
+    │   ├── parser.js                # Parser recursivo y AST
+    │   ├── generator.js             # Generación de Python
+    │   ├── validator.js             # Validaciones previas
+    │   └── index.js                 # API pública: transpile()
+    └── utils/
+        └── clipboard.js             # Copiado al portapapeles con respaldo
 ```
-
----
-
-## Configuración e instalación
-
-### 1. Instalar dependencias
-
-```bash
-npm install
-```
-
-### 2. Variables de entorno
-
-El archivo `.env` en la raíz del proyecto define la URL base de la API de Rick and Morty:
-
-```env
-VITE_API_URL = https://rickandmortyapi.com/api/character
-```
-
-Vite expone las variables que comienzan con `VITE_` a través de `import.meta.env.VITE_API_URL`.
-
-### 3. Comandos disponibles
-
-| Comando | Descripción |
-| --- | --- |
-| `npm run dev` | Inicia el servidor de desarrollo local (por defecto en `http://localhost:5173`) |
-| `npm run build` | Compila la aplicación optimizada para producción en la carpeta `dist/` |
-| `npm run preview` | Previsualiza localmente la compilación generada en `dist/` |
-| `npm run lint` | Ejecuta ESLint para revisar errores o advertencias en el código |
 
 ---
 
 ## Cómo funciona la aplicación
 
-### 1. Arranque de la aplicación
+### Autenticación
 
-1. `index.html` carga el módulo `/src/main.jsx`.
-2. `src/main.jsx` importa Bootstrap (`css` y `js`) y renderiza `<App />` envuelto dentro de `<Provider>` y `<StrictMode>`.
-3. Esto permite que cualquier página o ruta acceda al estado de sesión compartido mediante `useContext(Contexto)`.
+La sesión se guarda en `localStorage` bajo la clave `usuario` y se comparte con Context API + `useReducer`:
 
----
+- `login(sesion)` guarda el usuario y despacha `type.login`.
+- `cerrar_sesion()` elimina la sesión y despacha `type.logout`.
+- `RutasPrivadas` redirige a `/login` si no hay usuario.
+- `RutasPublicas` redirige a `/transpilador` si ya hay sesión.
 
-### 2. Manejo de estado y autenticación (`src/context/`)
+Al iniciar sesión o registrarse se muestra una alerta de SweetAlert2 y, al confirmarla, se navega a `/transpilador`.
 
-La autenticación funciona del lado del cliente combinando **Context API**, **`useReducer`** y **`localStorage`**:
-
-- **`type.js`**: Define los tipos de acción disponibles (`type.login` y `type.logout`).
-- **`Contexto.jsx`**: Crea el contexto con `createContext()`.
-- **`MiReducer.jsx`**: Recibe `(state, action)` y actualiza el estado:
-  - `type.login` → devuelve `{ logged: true, usuario: action.payload }`.
-  - `type.logout` → devuelve `{ logged: false, usuario: null }`.
-- **`Provider.jsx`**:
-  - Usa `inicio()` como función inicializadora de `useReducer`: lee `localStorage.getItem('usuario')` y lo convierte con `JSON.parse(user)` para mantener la sesión activa al recargar la página.
-  - `login(sesion)`: guarda la sesión en `localStorage` bajo la clave `'usuario'` y despacha la acción `type.login`.
-  - `cerrar_sesion()`: elimina `'usuario'` de `localStorage` y despacha `type.logout`.
-  - Expone `{ ...logeado, login, cerrar_sesion }` a toda la aplicación.
-
----
-
-### 3. Sistema de rutas y protección (`src/assets/App.jsx` y `src/assets/routes/`)
-
-Las rutas se definen con `BrowserRouter`, `Routes` y `Route`:
+### Rutas
 
 | Ruta | Tipo | Componente | Descripción |
 | --- | --- | --- | --- |
-| `/` | Privada | `Home` | Inicio; muestra el personaje `#1` por defecto |
-| `/personaje/:id` | Privada | `Home` | Muestra el personaje cuyo ID coincide con `:id` |
-| `/usuario/:nombre` | Privada | `Usuarios` | Muestra el parámetro `:nombre` recibido en la URL |
+| `/` | Privada | `Home` | Inicio, personaje destacado y enlace al transpilador |
+| `/personaje/:id` | Privada | `Home` | Personaje de la API según `:id` |
+| `/usuario/:nombre` | Privada | `Usuarios` | Muestra el parámetro `:nombre` |
+| `/transpilador` | Privada | `Transpilador` | Herramienta JavaScript → Python |
 | `/login` | Pública | `Login` | Formulario de inicio de sesión |
-| `/registro` | Pública | `Register` | Formulario de registro de usuario |
-| `*` | Cualquiera | `Error` | Página `404` cuando la ruta no existe |
-
-- **`RutasPrivadas.jsx`**: Consulta `usuario` desde `Contexto`. Si existe, renderiza `{children}`; si no, redirige a `/login` con `<Navigate to="/login" />`.
-- **`RutasPublicas.jsx`**: Consulta `usuario` desde `Contexto`. Si **no** existe, renderiza `{children}`; si ya inició sesión, redirige a `/` con `<Navigate to="/" />`.
+| `/registro` | Pública | `Register` | Formulario de registro |
+| `*` | Cualquiera | `Error` | Página 404 |
 
 ---
 
-### 4. Páginas y flujo del usuario
+## El transpilador
 
-#### Registro (`Register.jsx`)
-- Utiliza `useForm()` (`register`, `handleSubmit`, `formState: { errors }`) con el objeto `validacion` para exigir `nombre`, `email` y `password`.
-- Al enviar (`onSubmit(data)`):
-  1. Guarda `{ nombre, email }` en `localStorage` bajo la clave `'usuarios_registrados'` (para recordar el nombre en futuros inicios de sesión).
-  2. Llama a `login({ nombre: data.nombre, email: data.email })`.
-  3. Muestra una alerta de SweetAlert2 (`¡Bienvenido, <nombre>!`) y redirige a `/` con `{ replace: true }`.
+### Arquitectura por etapas
 
-#### Inicio de sesión (`Login.jsx`)
-- Utiliza `useForm()` con validación para `email` y `password`, mostrando los mensajes de error cuando algún campo está vacío.
-- Al enviar (`onSubmit(data)`):
-  1. Busca el correo en `localStorage` (`'usuarios_registrados'`) para recuperar el `nombre` del usuario (si no se registró previamente, utiliza `data.email`).
-  2. Llama a `login({ nombre, email: data.email })`.
-  3. Muestra una alerta de SweetAlert2 de bienvenida y redirige a `/` con `{ replace: true }`.
+`src/transpiler/index.js` expone `transpile(source)` y orquesta cuatro pasos independientes:
 
-#### Inicio y personajes (`Home.jsx`)
-- Lee `logged`, `usuario` y `cerrar_sesion` desde `Contexto` y muestra el saludo `Bienvenido, <nombreUsuario>`.
-- El botón **Cerrar Sesión** ejecuta `logout()`, que pide confirmación con `Swal.fire`; al confirmar, llama a `cerrar_sesion()` y `RutasPrivadas` redirige automáticamente a `/login`.
-- **Consulta a la API por ID**:
-  - Lee `:id` con `useParams()` (si no hay `:id` en la URL, usa `1` por defecto).
-  - En `useEffect`, consulta `${import.meta.env.VITE_API_URL}/${personajeId}` cada vez que cambia `personajeId`.
-  - Renderiza la imagen, `#id - nombre`, especie y estado del personaje, o un mensaje de error si el ID no existe.
+1. **Validación** (`validator.js`): comprueba límites, delimitadores, cadenas/comentarios sin cerrar y construcciones no soportadas. Los mensajes incluyen la línea del error.
+2. **Lexer** (`lexer.js`): convierte el texto en tokens con línea y columna. Reconoce números, cadenas, templates, identificadores, palabras clave, operadores y comentarios.
+3. **Parser** (`parser.js`): analiza los tokens con descenso recursivo y construye un AST. Aplica precedencia y asociatividad de operadores.
+4. **Generador** (`generator.js`): recorre el AST y produce Python con indentación de **4 espacios**, sin ejecutar nunca el código del usuario.
 
-#### Vista de usuario (`Usuarios.jsx`) y Error (`Error.jsx`)
-- `Usuarios.jsx` lee `:nombre` mediante `useParams()` y lo muestra en pantalla.
-- `Error.jsx` muestra una tarjeta `404` con enlace para regresar a `/`.
+No se usa `eval()`, `Function()` ni ninguna forma de ejecución dinámica. La salida se muestra con `value`/`textContent` en un `textarea` de solo lectura.
+
+### Construcciones soportadas
+
+| Categoría | JavaScript | Python generado |
+| --- | --- | --- |
+| Impresión | `console.log("Hola");` | `print("Hola")` |
+| Variables | `let x = 1;` `const y = 2;` `var z = 3;` | `x = 1` `y = 2` `z = 3` |
+| Sin inicializar | `let x;` | `x = None` |
+| Tipos | `true`, `false`, `null`, `undefined` | `True`, `False`, `None`, `None` |
+| Aritmética | `+ - * / % **` | Igual |
+| Comparación | `=== !== == != < > <= >=` | `== != == != < > <= >=` |
+| Lógicos | `&& \|\| !` | `and or not` |
+| Asignación compuesta | `+= -= *= /= %=` | Igual |
+| Incremento | `x++` `x--` | `x += 1` `x -= 1` |
+| Ternario | `a ? b : c` | `b if a else c` |
+| Funciones | `function f(a, b) { return a + b; }` | `def f(a, b):` + `return a + b` |
+| Arrow functions | `const f = (x) => x * 2;` | `def f(x):` + `return x * 2` |
+| Condicionales | `if / else if / else` | `if / elif / else` |
+| Switch | `switch (x) { case 1: ... break; default: ... }` | `if / elif / else` |
+| For clásico | `for (let i = 0; i < 5; i++)` | `for i in range(5):` |
+| For con paso | `for (let i = 0; i < 10; i += 2)` | `for i in range(0, 10, 2):` |
+| For descendente | `for (let i = 10; i > 0; i--)` | `for i in range(10, 0, -1):` |
+| For sobre `.length` | `for (let i = 0; i < a.length; i++)` | `for i in range(len(a)):` |
+| For no convertible | `for (let i = 0; i < n; i *= 2)` | Bloque `while` equivalente |
+| For infinito | `for (;;)` | `while True:` |
+| While | `while (x < 3)` | `while x < 3:` |
+| Do...while | `do { ... } while (x < 3);` | `while` con bandera `__first_iteration` |
+| For...of | `for (const x of lista)` | `for x in lista:` |
+| For...in | `for (const k in objeto)` | `for k in objeto:` (claves del diccionario) |
+| Break / continue | `break;` `continue;` | `break` `continue` |
+| Arrays | `[1, 2, 3]`, anidados | `[1, 2, 3]` |
+| Objetos | `{ nombre: "Ana", edad: 30 }` | `{"nombre": "Ana", "edad": 30}` |
+| Acceso | `obj.prop`, `obj["prop"]`, `arr[0]` | `obj["prop"]`, `obj["prop"]`, `arr[0]` |
+| push | `arr.push(x)` / `arr.push(a, b)` | `arr.append(x)` / `arr.extend([a, b])` |
+| pop / shift | `arr.pop()`, `arr.shift()` | `arr.pop()`, `arr.pop(0)` |
+| unshift | `arr.unshift(x)` | `arr.insert(0, x)` |
+| length | `arr.length` | `len(arr)` |
+| Concatenación | `"Hola " + nombre` | `"Hola " + nombre` |
+| Templates | `` `Hola ${nombre}` `` | `f"Hola {nombre}"` |
+| Try / catch / finally | `try { } catch (e) { } finally { }` | `try:` / `except Exception as e:` / `finally:` |
+| Throw | `throw new Error("x");` / `throw "x";` | `raise Exception("x")` |
+| Comentarios | `// línea` y `/* bloque */` | `# línea` y `# bloque` |
+
+### Validaciones
+
+Antes de tokenizar se comprueba:
+
+- **Vacío**: `transpile("")` lanza un error con código `EMPTY`.
+- **Límites**: máximo 50 000 caracteres y 2 000 líneas (`LIMIT`).
+- **Llaves, paréntesis y corchetes**: apertura/cierre y anidamiento correcto, ignorando cadenas y comentarios.
+- **Cadenas y comentarios sin cerrar**: se informa la línea donde comenzaron.
+- **Construcciones no soportadas**: clases, `async`/`await`, `import`/`export`, `yield`, `new` (salvo `new Error`), `typeof`, `instanceof`, `delete`, `void`, `this`, `super`, `debugger`, `with`, `eval`, `Function`, `?.`, `??`, `...`, desestructuración, `console.*` distinto de `log`, `NaN`, `Infinity`, `>>>` y expresiones regulares literales.
+
+Cada error incluye `line`, `column`, `code` y un mensaje en español.
+
+### Interfaz
+
+- Dos paneles responsivos (JavaScript y Python) con tipografía monoespaciada.
+- Contador de caracteres y límite visible.
+- Botones **Transpilar**, **Limpiar** y **Copiar código resultante**, con estados hover y disabled.
+- Alertas propias de tipo `success`, `error`, `warning` e `info`: se apilan, se cierran solas a los 4,5 segundos y también pueden cerrarse manualmente. No se usa `alert()`.
+- El resultado se muestra en un `textarea` de solo lectura y el copiado usa la Clipboard API con respaldo mediante `textarea` temporal.
+
+---
+
+## Pruebas
+
+La suite cubre cada categoría del transpilador y los errores de validación:
+
+```bash
+npm test
+```
+
+Resultado esperado: **11 suites y 139 pruebas aprobadas**.
+
+También puedes verificar el estilo y la compilación:
+
+```bash
+npm run lint
+npm run build
+```
 
 ---
 
 ## Flujo de prueba recomendado
 
-1. Ejecuta `npm run dev` y abre `http://localhost:5173`.
-2. Al no haber sesión activa, `RutasPrivadas` redirige automáticamente a `/login`.
-3. Entra a **Regístrate** (`/registro`), crea una cuenta con tu nombre, correo y contraseña.
-4. Serás redirigido a `/` viendo tu nombre y el personaje `#1` (Rick Sanchez).
-5. Cambia la URL a `http://localhost:5173/personaje/8` (o cualquier ID del `1` al `826`) para ver el personaje correspondiente.
-6. Haz clic en **Cerrar Sesión**, confirma en SweetAlert2 y vuelve a iniciar sesión desde `/login` con el mismo correo para comprobar que conserva tu nombre.
+1. Ejecuta `npm start` y abre `http://localhost:3000` (o el puerto configurado).
+2. Sin sesión, la aplicación redirige a `/login`.
+3. Entra a **Regístrate**, crea una cuenta y confirma la alerta: serás enviado a `/transpilador`.
+4. Escribe JavaScript, por ejemplo:
+
+   ```javascript
+   const frutas = ["manzana", "pera"];
+   frutas.push("uva");
+
+   function listar(lista) {
+     for (const fruta of lista) {
+       console.log(`Fruta: ${fruta}`);
+     }
+   }
+
+   listar(frutas);
+   console.log(frutas.length);
+   ```
+
+5. Pulsa **Transpilar** y revisa el panel de Python.
+6. Prueba **Copiar código resultante**, **Limpiar** y provoca errores (por ejemplo `if (true) {`) para ver las alertas con la línea del error.
+7. Vuelve a **Inicio** o pulsa **Cerrar sesión** para comprobar la navegación.
+
+---
+
+## Limitaciones conocidas
+
+El transpilador es una herramienta educativa, no un compilador completo. No soporta:
+
+- **Clases** ni programación orientada a objetos (`class`, `this`, `super`, herencia).
+- **Asincronía**: `async`/`await`, promesas, `setTimeout`, `fetch`.
+- **Módulos**: `import`/`export`.
+- **Generadores**: `yield`, `function*`.
+- **Constructores** distintos de `new Error` (`new Date`, `new Map`, etc.).
+- **Desestructuración** de arrays u objetos y **spread/rest** (`...`).
+- **Encadenamiento opcional** (`?.`) y **nullish coalescing** (`??`).
+- **Expresiones regulares** literales y los métodos de `RegExp`.
+- **`typeof`**, `instanceof`, `delete`, `void`, `debugger`, `with`, `eval`, `Function`.
+- **`NaN`** e **`Infinity`**.
+- **`console`** más allá de `console.log` (`error`, `warn`, `table`, etc.).
+- **Métodos de array y string** distintos de `push`, `pop`, `shift`, `unshift` y `length` (por ejemplo `map`, `filter`, `reduce`, `slice`, `split`, `join`, `toUpperCase`).
+- **`for...in` sobre arrays**: en Python itera claves del diccionario, no índices.
+- **Hoisting**: las funciones deben declararse antes de usarse.
+- **`switch` con fall-through**: se traduce a `if/elif/else`; cada `case` es excluyente y `break` se ignora.
+- **Coerción de tipos de JavaScript**: la concatenación de cadena y número puede requerir ajustes manuales en Python.
+- **Operadores** `>>>` y comportamientos específicos de bit a bit con números de 32 bits.
+- **Objetos como claves** o comportamientos avanzados de `this`.
+
+Además, el código generado es una traducción estructural: no se ejecuta ni se valida con un intérprete de Python, por lo que conviene revisarlo antes de usarlo.

@@ -1,0 +1,148 @@
+.transpilador-page {
+  min-height: 100vh;
+  padding: 2rem 0 3rem;
+}
+
+.transpilador-header {
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.98), rgba(240, 250, 248, 0.96));
+  border-left: 5px solid #39b6a2 !important;
+}
+
+.code-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.96);
+}
+
+.panel-head {
+  padding: 0.9rem 1.15rem;
+  background: #f7fcfb;
+  border-bottom: 1px solid #dceceb;
+}
+
+.panel-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: 0 0 auto;
+}
+
+.panel-badge-js {
+  color: #3b2a00;
+  background: linear-gradient(135deg, #f6c945, #e3a008);
+}
+
+.panel-badge-py {
+  color: #ffffff;
+  background: linear-gradient(135deg, #397fc0, #249b91);
+}
+
+.code-textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 430px;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  resize: vertical;
+  color: #1f3348;
+  background: #fbfefe;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.code-textarea:focus {
+  box-shadow: inset 0 0 0 2px rgba(57, 182, 162, 0.35);
+}
+
+.code-textarea::placeholder {
+  color: #8a9aa8;
+}
+
+.code-output {
+  background: #f4fbfa;
+}
+
+.panel-foot {
+  padding: 0.7rem 1.15rem;
+  background: #fbfefe;
+  border-top: 1px solid #e4f0ef;
+}
+
+.alerta-stack {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1080;
+  display: grid;
+  gap: 0.55rem;
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.alerta-item {
+  margin: 0;
+  border: 0;
+  border-left: 5px solid currentColor;
+  border-radius: 0.85rem;
+  pointer-events: auto;
+  animation: alerta-entrada 0.22s ease-out;
+}
+
+.alerta-item .btn-close {
+  font-size: 0.7rem;
+}
+
+.alerta-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 0.8rem;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+@keyframes alerta-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.btn:disabled {
+  transform: none;
+}
+
+@media (max-width: 991.98px) {
+  .transpilador-page {
+    padding-top: 1rem;
+  }
+
+  .code-textarea {
+    min-height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alerta-item {
+    animation: none;
+  }
+}

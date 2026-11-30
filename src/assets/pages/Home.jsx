@@ -16,7 +16,7 @@ const Home = () => {
             ? usuario
             : usuario?.nombre || usuario?.usuario || usuario?.email;
 
-    const API = import.meta.env.VITE_API_URL;
+    const API = process.env.VITE_API_URL;
 
     useEffect(() => {
         fetch(`${API}/${personajeId}`)
@@ -57,6 +57,9 @@ const Home = () => {
                         <h1 className="h2 fw-bold mb-2">Bienvenido, {nombreUsuario}</h1>
                         <p className="text-muted mb-4">Sesión iniciada</p>
                         <div className="d-grid gap-2 d-sm-flex justify-content-sm-center mb-4">
+                            <NavLink to="/transpilador" className="btn btn-primary px-4">
+                                Abrir Transpilador
+                            </NavLink>
                             <button type="button" onClick={logout} className="btn btn-outline-danger px-4">
                                 Cerrar Sesión
                             </button>
